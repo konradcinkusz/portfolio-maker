@@ -1,0 +1,74 @@
+<div class="progress" role="status">
+    <p><strong>@StageLabel(Job.Stage)</strong></p>
+    <progress value="@Job.Progress" max="1"></progress>
+
+    @if (Job.Status == JobStatus.Completed)
+    {
+        <p class="ok">Done.</p>
+        <button type="button" class="button" @onclick="() => OnDownload.InvokeAsync(Job.Id)">Download PDF</button>
+
+        @if (Job.AtsReview is { } review)
+        {
+            <div class="review">
+                <h3>How it matches the posting</h3>
+                <p>The first draft covered <strong>@review.KeywordCoverage%</strong> of the posting's key terms.</p>
+
+                @{
+                    var unsupported = review.MissedKeywords
+                        .Where(k => string.Equals(k.Status, "unsupported", StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+                }
+
+                @if (unsupported.Count > 0)
+                {
+                    <p>
+                        The posting asks for these, and nothing in your profile supports them:
+                        <strong>@string.Join(", ", unsupported.Select(k => k.Keyword))</strong>.
+                    </p>
+                    <p class="note">
+                        If you have relevant experience, add it to your profile and generate again.
+                    </p>
+                }
+
+                @if (review.OverflowRisk)
+                {
+                    <p class="note">The first draft may exceed the template's page limit.</p>
+                }
+            </div>
+        }
+    }
+    else if (Job.Status is JobStatus.Failed or JobStatus.Cancelled)
+    {
+        <p class="error">@(Job.Error ?? "Generation did not finish.")</p>
+        @if (Job.FailureCause == FailureCause.FactValidationFailed)
+        {
+            <p class="note">
+                Some generated content could not be traced back to your profile, so it was
+                rejected rather than printed. Adding more detail to your profile usually fixes this.
+            </p>
+        }
+    }
+    else
+    {
+        <button type="button" class="link" @onclick="OnCancel">Cancel</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public JobDto Job { get; set; } = null!;
+    [Parameter] public EventCallback<Guid> OnDownload { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private static string StageLabel(string stage) => stage switch
+    {
+        "queued"      => "Queued",
+        "composing"   => "Reading your profile",
+        "tailoring"   => "Tailoring to the posting",
+        "typesetting" => "Typesetting the PDF",
+        "uploading"   => "Uploading the PDF",
+        "done"        => "Finished",
+        "failed"      => "Failed",
+        "cancelled"   => "Cancelled",
+        _             => stage
+    };
+}

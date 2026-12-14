@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\src\CvMaker.Shared\CvMaker.Shared.csproj" />
     <ProjectReference Include="..\..\src\CvMaker.Agentic\CvMaker.Agentic.csproj" />
     <ProjectReference Include="..\..\src\CvMaker.Api\CvMaker.Api.csproj" />
+    <ProjectReference Include="..\..\src\CvMaker.Web\CvMaker.Web.csproj" />
   </ItemGroup>
 
 </Project>

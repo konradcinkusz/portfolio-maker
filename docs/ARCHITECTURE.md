@@ -88,7 +88,7 @@ stripped, and the posting is wrapped in the prompt as untrusted data.
 The API calls `POST /api/compose/cv` with a `ComposeRequest` — posting text, the profile's
 facts, the template's column layout and page target — and gets `200` with a `ComposeResult`
 either way: the content and the critic's `AtsReview`, or a failure carrying a `FailureCause`.
-The review assesses the first draft; it is not re-run after a revision.
+The flow records the first draft's review before any requested revision. The Generate page labels the score and page-limit warning as observations about that draft.
 
 `IAgentRuntime` has two implementations. `FoundryAgentRuntime` creates each agent in Azure AI
 Foundry on first use (cached per slug and version for the life of the process) and runs every

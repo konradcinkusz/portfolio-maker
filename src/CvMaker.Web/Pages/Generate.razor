@@ -71,63 +71,7 @@
 
             @if (_job is not null)
             {
-                <div class="progress" role="status">
-                    <p><strong>@StageLabel(_job.Stage)</strong></p>
-                    <progress value="@_job.Progress" max="1"></progress>
-
-                    @if (_job.Status == JobStatus.Completed)
-                    {
-                        <p class="ok">Done.</p>
-                        <button type="button" class="button" @onclick="() => DownloadAsync(_job.Id)">Download PDF</button>
-
-                        @if (_job.AtsReview is { } review)
-                        {
-                            <div class="review">
-                                <h3>How it matches the posting</h3>
-                                <p><strong>@review.KeywordCoverage%</strong> of the posting's key terms appear in your CV.</p>
-
-                                @{
-                                    var unsupported = review.MissedKeywords
-                                        .Where(k => string.Equals(k.Status, "unsupported", StringComparison.OrdinalIgnoreCase))
-                                        .ToList();
-                                }
-
-                                @if (unsupported.Count > 0)
-                                {
-                                    <p>
-                                        The posting asks for these, and nothing in your profile supports them:
-                                        <strong>@string.Join(", ", unsupported.Select(k => k.Keyword))</strong>.
-                                    </p>
-                                    <p class="note">
-                                        These were left out on purpose. Adding a skill you cannot evidence is
-                                        the fastest way to lose an offer at reference stage — if you do have
-                                        the experience, add it to your profile and generate again.
-                                    </p>
-                                }
-
-                                @if (review.OverflowRisk)
-                                {
-                                    <p class="note">This may run past the template's page budget. Trimming the weakest bullets usually fixes it.</p>
-                                }
-                            </div>
-                        }
-                    }
-                    else if (_job.Status is JobStatus.Failed or JobStatus.Cancelled)
-                    {
-                        <p class="error">@(_job.Error ?? "Generation did not finish.")</p>
-                        @if (_job.FailureCause == FailureCause.FactValidationFailed)
-                        {
-                            <p class="note">
-                                Some generated content could not be traced back to your profile, so it was
-                                rejected rather than printed. Adding more detail to your profile usually fixes this.
-                            </p>
-                        }
-                    }
-                    else
-                    {
-                        <button type="button" class="link" @onclick="CancelAsync">Cancel</button>
-                    }
-                </div>
+                <GenerationProgress Job="_job" OnDownload="DownloadAsync" OnCancel="CancelAsync" />
             }
 
             @if (_error is not null)
@@ -174,18 +118,6 @@
         try { _quota = await Api.Http.GetFromJsonAsync<QuotaDto>("/api/me/quota"); }
         catch (HttpRequestException) { /* the count is a nicety, not a blocker */ }
     }
-
-    private static string StageLabel(string stage) => stage switch
-    {
-        "queued"      => "Queued",
-        "composing"   => "Reading your profile",
-        "tailoring"   => "Tailoring to the posting",
-        "typesetting" => "Typesetting the PDF",
-        "done"        => "Finished",
-        "failed"      => "Failed",
-        "cancelled"   => "Cancelled",
-        _             => stage
-    };
 
     private async Task StartAsync()
     {
